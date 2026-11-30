@@ -1,0 +1,94 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  ANDROID_PLATFORM: "android-35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_NDK: "27.3.13750724"
+  ANDROID_CMAKE: "3.31.6"
+
+jobs:
+  build-debug:
+    name: Assemble app-debug.apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platforms;${{ env.ANDROID_PLATFORM }}
+            build-tools;${{ env.ANDROID_BUILD_TOOLS }}
+            ndk;${{ env.ANDROID_NDK }}
+            cmake;${{ env.ANDROID_CMAKE }}
+            platform-tools
+
+      - name: Check pinned versions match the project
+        run: |
+          grep -Fq "compileSdk = 35" android/app/build.gradle.kts
+          grep -Fq "buildToolsVersion = \"${ANDROID_BUILD_TOOLS}\"" android/app/build.gradle.kts
+          grep -Fq "ndkVersion = \"${ANDROID_NDK}\"" android/app/build.gradle.kts
+          grep -Fq "gradle-8.11.1-bin.zip" android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Verify toolchain
+        run: |
+          java -version
+          test -d "${ANDROID_SDK_ROOT}/platforms/${ANDROID_PLATFORM}"
+          test -d "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}"
+          test -d "${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK}"
+          test -x "${ANDROID_SDK_ROOT}/cmake/${ANDROID_CMAKE}/bin/cmake"
+          echo "sdk.dir=${ANDROID_SDK_ROOT}" > android/local.properties
+
+      - name: Check for native libraries
+        run: |
+          if [ -f android/app/src/main/jniLibs/arm64-v8a/libmain.so ]; then
+            echo "Native libraries found; the APK will include them."
+          else
+            echo "::warning title=Native libraries missing::libmain.so is not in jniLibs. The debug APK will compile, but it cannot run the game. Build it from your own A Hat in Time files with tools/build_android_so.sh and place libmain.so/libSDL3.so in android/app/src/main/jniLibs/arm64-v8a/ before building the APK."
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK" | tee apk-sha256.txt
+          unzip -l "$APK" | grep -E 'classes\.dex|AndroidManifest\.xml'
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hatintime-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
