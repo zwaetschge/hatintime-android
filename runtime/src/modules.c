@@ -190,28 +190,80 @@ int w64_modules_init(const char *gamedir)
     int host = 0, inter = 0, missing = 0;
     for (int i = 0; i < g_nmods; i++) {
         w64_module_t *m = &g_mods[i];
-        for (uint32_t k = 0; k < m->spec->nimps; k++) {
-            const hle_import_t *im = &m->spec->imps[k];
-            w64_module_t *t = w64_module_find(im->dll);
-            uint64_t v = 0;
-            if (t) {
-                const char *nm = im->name;
-                if (nm[0] == '#') nm = (const char *)(uintptr_t)strtoul(nm + 1, NULL, 10);
-                v = w64_module_export(t, nm);
-                if (v) inter++;
-                else w64_log("[mod] %s: import %s!%s not exported", m->spec->name, im->dll, im->name);
+        uint32_t nbound = 0;
+        if (m->spec->nimps > 0 && m->spec->imps) {
+            for (uint32_t k = 0; k < m->spec->nimps; k++) {
+                const hle_import_t *im = &m->spec->imps[k];
+                w64_module_t *t = w64_module_find(im->dll);
+                uint64_t v = 0;
+                if (t) {
+                    const char *nm = im->name;
+                    if (nm[0] == '#') nm = (const char *)(uintptr_t)strtoul(nm + 1, NULL, 10);
+                    v = w64_module_export(t, nm);
+                    if (v) inter++;
+                    else w64_log("[mod] %s: import %s!%s not exported", m->spec->name, im->dll, im->name);
+                }
+                if (!v) {
+                    uint32_t s = w64_import_slot(im->dll, im->name);
+                    v = HLE_SENTINEL(s);
+                    if (w64_hostfn_name(v) && !w64_find(im->dll, im->name)) missing++;
+                    host++;
+                }
+                wr64(im->slot, v);
+                nbound++;
             }
-            if (!v) {
-                uint32_t s = w64_import_slot(im->dll, im->name);
-                v = HLE_SENTINEL(s);
-                if (w64_hostfn_name(v) && !w64_find(im->dll, im->name)) missing++;
-                host++;
+        } else {
+            /* Lazy JIT mode: bind IAT directly from the mapped PE's Import Directory (DataDirectory[1]). */
+            uint32_t pe = u32(m->base + 0x3c);
+            uint64_t optva = m->base + pe + 24;
+            uint32_t imp_rva = u32(optva + 112 + 1 * 8);
+            uint32_t imp_sz = u32(optva + 112 + 1 * 8 + 4);
+            if (imp_rva && imp_sz >= 20) {
+                for (uint64_t d = m->base + imp_rva; d + 20 <= m->base + imp_rva + imp_sz; d += 20) {
+                    uint32_t oft_rva = u32(d + 0);
+                    uint32_t name_rva = u32(d + 12);
+                    uint32_t ft_rva = u32(d + 16);
+                    if (!name_rva || !ft_rva) break;
+                    const char *dll = (const char *)(uintptr_t)(m->base + name_rva);
+                    w64_module_t *t = w64_module_find(dll);
+                    uint64_t oft = m->base + (oft_rva ? oft_rva : ft_rva);
+                    uint64_t ft = m->base + ft_rva;
+                    for (;; oft += 8, ft += 8) {
+                        uint64_t thunk = rd64(oft);
+                        if (!thunk) break;
+                        char ordbuf[32];
+                        const char *nm_str;
+                        const char *nm_exp;
+                        if (thunk & (1ull << 63)) {
+                            uint16_t ord = (uint16_t)(thunk & 0xFFFFu);
+                            snprintf(ordbuf, sizeof ordbuf, "#%u", ord);
+                            nm_str = strdup(ordbuf);
+                            nm_exp = (const char *)(uintptr_t)ord;
+                        } else {
+                            nm_str = (const char *)(uintptr_t)(m->base + (thunk & 0x7FFFFFFFull) + 2);
+                            nm_exp = nm_str;
+                        }
+                        uint64_t v = 0;
+                        if (t) {
+                            v = w64_module_export(t, nm_exp);
+                            if (v) inter++;
+                            else w64_log("[mod] %s: import %s!%s not exported", m->spec->name, dll, nm_str);
+                        }
+                        if (!v) {
+                            uint32_t s = w64_import_slot(dll, nm_str);
+                            v = HLE_SENTINEL(s);
+                            if (w64_hostfn_name(v) && !w64_find(dll, nm_str)) missing++;
+                            host++;
+                        }
+                        wr64(ft, v);
+                        nbound++;
+                    }
+                }
             }
-            wr64(im->slot, v);
         }
         w64_log("[mod] %-24s %#llx-%#llx entry %#llx tls %d imports %u",
                 m->spec->name, (unsigned long long)m->base, (unsigned long long)(m->base + m->size),
-                (unsigned long long)m->entry, m->tls_index, m->spec->nimps);
+                (unsigned long long)m->entry, m->tls_index, nbound);
     }
     w64_log("[mod] %d modules, %d imports bound between modules, %d to host functions (%d not implemented)",
             g_nmods, inter, host, missing);
@@ -259,9 +311,25 @@ int w64_module_attach(w64_module_t *m)
     m->attached = 1;                             /* set first: import cycles terminate */
     m->load_order = 0;
     pthread_mutex_unlock(&g_mod_mu);
-    for (uint32_t k = 0; k < m->spec->nimps; k++) {
-        w64_module_t *t = w64_module_find(m->spec->imps[k].dll);
-        if (t && t != m && !t->attached) w64_module_attach(t);
+    if (m->spec->nimps > 0 && m->spec->imps) {
+        for (uint32_t k = 0; k < m->spec->nimps; k++) {
+            w64_module_t *t = w64_module_find(m->spec->imps[k].dll);
+            if (t && t != m && !t->attached) w64_module_attach(t);
+        }
+    } else {
+        uint32_t pe = u32(m->base + 0x3c);
+        uint64_t optva = m->base + pe + 24;
+        uint32_t imp_rva = u32(optva + 112 + 1 * 8);
+        uint32_t imp_sz = u32(optva + 112 + 1 * 8 + 4);
+        if (imp_rva && imp_sz >= 20) {
+            for (uint64_t d = m->base + imp_rva; d + 20 <= m->base + imp_rva + imp_sz; d += 20) {
+                uint32_t name_rva = u32(d + 12);
+                if (!name_rva) break;
+                const char *dll = (const char *)(uintptr_t)(m->base + name_rva);
+                w64_module_t *t = w64_module_find(dll);
+                if (t && t != m && !t->attached) w64_module_attach(t);
+            }
+        }
     }
     static int order;
     m->load_order = ++order;

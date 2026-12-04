@@ -16,6 +16,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 RUN pip3 install --no-cache-dir --break-system-packages capstone==5.0.9 pefile==2024.8.26
 
+ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo PATH=/usr/local/cargo/bin:$PATH
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable && \
+    rustup target add aarch64-linux-android
+
 ARG ANDROID=1
 ENV ANDROID_SDK=/sdk ANDROID_HOME=/sdk
 RUN if [ "$ANDROID" = 1 ]; then \

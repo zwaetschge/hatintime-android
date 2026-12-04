@@ -17,6 +17,8 @@
 | [DXVK Native](https://github.com/Joshua-Ashton/dxvk-native) (Direct3D 9 → Vulkan) | `native-1.9.2b` + `gfx/dxvk/prepare.py` | zlib |
 | [SDL](https://github.com/libsdl-org/SDL) | `3.2.12` | zlib |
 | [stb_vorbis](https://github.com/nothings/stb) (Ogg Vorbis decoder) | `6b5799b` (v1.22) | MIT or public domain |
+| [Cranelift](https://github.com/bytecodealliance/wasmtime) (`cranelift-codegen`, `cranelift-frontend`, Lazy JIT backend) | `0.138` | Apache-2.0 WITH LLVM-exception |
+| [iced-x86](https://github.com/icedland/iced) (x86-64 decoder, Lazy JIT backend) | `1.22` | MIT |
 
 The full license texts ship with each fetched source tree in `third_party/`.
 

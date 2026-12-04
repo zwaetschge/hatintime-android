@@ -10,7 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef W64_LAZY_JIT
 extern void L_000140001050(CPU *c);
+#endif
 void w64_add_override(uint64_t va, w64_fn fn, const char *name);
 
 static int lzo1x_decompress_safe_c(const uint8_t *in, size_t in_len,
@@ -148,6 +150,7 @@ static void hat_lzo1x_decompress_safe(CPU *c)
     size_t out_len = (size_t)rd64(out_len_va);
     int rc = lzo1x_decompress_safe_c(in, in_len, out, &out_len);
     wr64(out_len_va, (uint64_t)out_len);
+#ifndef W64_LAZY_JIT
     static volatile int verified = 0;
     if (verified == 0 && getenv("HAT_LZO_VERIFY")) {
         /* One-shot self-check on first block against lifted implementation. */
@@ -171,6 +174,7 @@ static void hat_lzo1x_decompress_safe(CPU *c)
             }
         }
     }
+#endif
     RET((uint32_t)rc);
 }
 

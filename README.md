@@ -1,16 +1,16 @@
-# A Hat in Time – Android port (build it yourself)
+# A Hat in Time – Android port (Clean-Room Lazy JIT & Static Recomp)
 
-An Android (arm64) port of the PC version of **A Hat in Time** (Unreal Engine 3, Win64, Direct3D 9 SM3),
-made by **statically recompiling** `Binaries/Win64/HatinTimeGame.exe`: the x86-64 machine code
-(48,095 functions) is translated to C ahead of time and compiled natively for ARM64 with the Android NDK.
+An Android (arm64) port of the PC version of **A Hat in Time** (Unreal Engine 3, Win64, Direct3D 9 SM3).
+Available in two modes sharing the exact same Win64/DXVK/XAudio2 runtime:
+
+- **Clean-Room Lazy JIT Edition (`0.2.0`, prebuilt APK on GitHub Releases):** embeds an on-device `iced-x86` + **Cranelift** ARM64 JIT (`jit/`, `libhatjit.a`) with persistent disk code cache (`jit_cache/`). Contains **zero game code and zero game assets** (~3.7 MiB APK) — install directly and import your own PC copy on the device.
+- **AOT Static Recompilation (`./build.sh "/path/to/A Hat in Time"`):** lifts all 48,095 functions of `Binaries/Win64/HatinTimeGame.exe` ahead of time to C and compiles them natively with the Android NDK (build locally from your own copy).
+
 Direct3D 9 runs on Vulkan 1.1 through DXVK Native, audio runs through a native XAudio2.7 + `stb_vorbis`
-mixer on SDL3, and package decompression uses a native C LZO1X override — no emulator, no Wine, no Box64.
+mixer on SDL3, and package decompression uses a native C LZO1X override — no Wine, no Box64.
 
-**There is no prebuilt APK here and nothing from the game.** You build the APK yourself from **your own**
-legally acquired PC copy: the build translates your `HatinTimeGame.exe` on your machine. This repository
-only holds original runtime code, tools, DXVK patches, and per-build lift settings (no game code or assets).
-The app imports the game data (`Engine/`, `HatinTimeGame/`) from your copy on the device. The APK you build
-contains code recompiled from your EXE, so it is for you only, not for sharing. A Hat in Time is © Gears
+**No game files or copyrighted assets are distributed here.** You supply **your own** legally acquired PC copy
+(`Binaries/Win64/HatinTimeGame.exe`, `Engine/`, `HatinTimeGame/`) on the device. A Hat in Time is © Gears
 for Breakfast; this project is not affiliated with or endorsed by them.
 
 *Deutsche Version: [README.de.md](README.de.md)*
@@ -57,12 +57,17 @@ GPUs are untested.
 ```sh
 git clone https://github.com/zwaetschge/hatintime-android.git
 cd hatintime-android
+
+# Clean-Room Lazy JIT APK (default — no game files required during build):
+./build.sh
+# -> out/HatInTime-Android-Lazy-0.2.0.apk (~3.7 MiB)
+
+# Or AOT static recompilation from your own PC copy:
 ./build.sh "/path/to/A Hat in Time"
-# or pass the EXE directly:
-./build.sh "/path/to/A Hat in Time/Binaries/Win64/HatinTimeGame.exe"
+# -> out/HatInTime-Android-0.2.0.apk (~27 MB)
 ```
 
-Result: `out/HatInTime-Android-<version>.apk` (~27 MB).
+Or download the prebuilt Clean-Room Lazy JIT APK directly from **GitHub Releases** (`HatInTime-Android-Lazy-0.2.0.apk`).
 
 What `./build.sh` does (in Docker via `docker/Dockerfile` and `tools/build.sh`):
 

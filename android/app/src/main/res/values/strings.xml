@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">A Hat in Time</string>
+    <string name="subtitle_lazy">Clean-Room Lazy JIT for Android (v%1$s)</string>
+    <string name="subtitle_aot">Static Recompilation for Android (v%1$s · AOT)</string>
+    <string name="btn_play">Play</string>
+    <string name="btn_import_folder">Choose Folder</string>
+    <string name="btn_import_pack">Choose Data Pack (ZIP)</string>
+    <string name="btn_clear_jit_cache">Clear JIT Cache (%1$s)</string>
+    <string name="cb_full_res">Full screen resolution (sharper, slower; otherwise max %1$d px wide)</string>
+    <string name="status_data_found">Game data found (%1$s).</string>
+    <string name="status_source_imported">imported</string>
+    <string name="status_source_hub">from Plum Hub</string>
+    <string name="status_no_data">No game data yet. Please import your PC installation.</string>
+    <string name="status_jit_cache_cleared">JIT code cache cleared. Functions will recompile cleanly on next launch.</string>
+    <string name="status_jit_cache_empty">empty</string>
+    <string name="status_ready_to_play">%1$s Ready to play.</string>
+    <string name="status_pack_unreadable">Data pack could not be read.</string>
+    <string name="status_pack_unreadable_err">Data pack could not be read: %1$s</string>
+    <string name="progress_extracting">Extracting data pack: %1$s … %2$.2f / %3$.2f GB%4$s</string>
+    <string name="progress_copying">Copying %1$s … %2$.2f / %3$.2f GB%4$s</string>
+    <string name="help_text">Requires the folder of your own PC copy of A Hat in Time (containing Binaries/Win64/HatinTimeGame.exe, Engine and HatinTimeGame/CookedPC; approx. 7.4 GB). Either import via "Choose Folder", copy via USB to\n%1$s\nor open a ZIP/ZIP64 data pack via "Choose Data Pack (ZIP)" or place it in\n%2$s\n(automatically unpacked on next launch).\n\nSaves and caches: %3$s</string>
+    <string name="imp_missing_dirs">Binaries and HatinTimeGame are missing in this folder. Select your A Hat in Time PC installation folder.</string>
+    <string name="imp_low_space">Not enough free storage: %1$.1f GB required, %2$.1f GB free.</string>
+    <string name="imp_low_space_extract">Not enough free storage to extract: %1$.1f GB required, %2$.1f GB free.</string>
+    <string name="imp_cancelled">Import cancelled.</string>
+    <string name="imp_extract_cancelled">Extraction cancelled.</string>
+    <string name="imp_wrong_version">%1$s is from a different game version (SHA-256 %2$s…).</string>
+    <string name="imp_done">Import complete: %1$d files, %2$.2f GB.</string>
+    <string name="imp_failed">Import failed: %1$s</string>
+    <string name="imp_extract_failed">Extraction failed: %1$s</string>
+    <string name="imp_pack_no_exe">The data pack does not contain Binaries/Win64/HatinTimeGame.exe.</string>
+    <string name="imp_pack_incomplete">The data pack is incomplete.</string>
+    <string name="imp_pack_done">Data pack extracted: %1$.2f GB.</string>
+    <string name="imp_zip_eof">unexpected end of ZIP file</string>
+    <string name="imp_zip_too_small">file too small for ZIP</string>
+    <string name="imp_zip_no_cd">no ZIP central directory found</string>
+    <string name="imp_zip_bad_z64">invalid ZIP64 header</string>
+    <string name="imp_zip_cd_too_large">ZIP directory too large: %1$d</string>
+    <string name="imp_zip_bad_entry">corrupt ZIP entry at offset %1$d</string>
+    <string name="imp_zip_bad_local">corrupt ZIP local header for %1$s</string>
+    <string name="imp_zip_bad_method">unsupported ZIP compression (%1$d) for %2$s</string>
+    <string name="imp_write_failed">cannot write: %1$s</string>
+</resources>

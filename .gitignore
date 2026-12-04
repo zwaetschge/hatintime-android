@@ -6,6 +6,7 @@ gen.old/
 build/
 work/
 out/
+jit/target/
 *.exe
 *.dll
 *.gpak
